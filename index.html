@@ -9,35 +9,21 @@
   </head>
 
   <body>
-    <main class="container">
-      <h1>Welcome to Tauri</h1>
-
-      <div class="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/src/assets/vite.svg" class="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img
-            src="/src/assets/tauri.svg"
-            class="logo tauri"
-            alt="Tauri logo"
+    <div id="setup-screen" class="setup-container">
+      <div class="setup-card">
+        <h1>Synology DSM Setup</h1>
+        <p>Enter your Synology NAS address to get started</p>
+        <form id="setup-form">
+          <div id="error-message" class="error-message" style="display: none;"></div>
+          <input
+            id="nas-url-input"
+            type="text"
+            placeholder="mynas.quickconnect.to or 192.168.1.50:5001"
+            required
           />
-        </a>
-        <a href="https://www.typescriptlang.org/docs" target="_blank">
-          <img
-            src="/src/assets/typescript.svg"
-            class="logo typescript"
-            alt="typescript logo"
-          />
-        </a>
+          <button type="submit">Connect</button>
+        </form>
       </div>
-      <p>Click on the Tauri logo to learn more about the framework</p>
-
-      <form class="row" id="greet-form">
-        <input id="greet-input" placeholder="Enter a name..." />
-        <button type="submit">Greet</button>
-      </form>
-      <p id="greet-msg"></p>
-    </main>
+    </div>
   </body>
 </html>

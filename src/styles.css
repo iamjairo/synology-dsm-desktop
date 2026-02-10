@@ -21,6 +21,12 @@
   -webkit-text-size-adjust: 100%;
 }
 
+body {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
 .container {
   margin: 0;
   padding-top: 10vh;
@@ -95,6 +101,89 @@ button {
   margin-right: 5px;
 }
 
+.setup-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.setup-card {
+  background: white;
+  padding: 2rem 2.5rem;
+  border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+  max-width: 500px;
+  width: 100%;
+}
+
+.setup-card h1 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1.8rem;
+  color: #333;
+}
+
+.setup-card p {
+  margin: 0 0 1.5rem 0;
+  color: #666;
+  font-size: 0.95rem;
+}
+
+#setup-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+#nas-url-input {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  font-size: 1rem;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  box-sizing: border-box;
+  transition: border-color 0.3s;
+}
+
+#nas-url-input:focus {
+  border-color: #667eea;
+  outline: none;
+}
+
+#setup-form button {
+  padding: 0.8rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: white;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+
+#setup-form button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+}
+
+#setup-form button:active {
+  transform: translateY(0);
+}
+
+.error-message {
+  padding: 0.8rem;
+  background-color: #fee;
+  border: 1px solid #fcc;
+  border-radius: 8px;
+  color: #c33;
+  font-size: 0.9rem;
+  text-align: left;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     color: #f6f6f6;
@@ -112,5 +201,29 @@ button {
   }
   button:active {
     background-color: #0f0f0f69;
+  }
+
+  .setup-card {
+    background: #1a1a1a;
+  }
+
+  .setup-card h1 {
+    color: #f6f6f6;
+  }
+
+  .setup-card p {
+    color: #bbb;
+  }
+
+  #nas-url-input {
+    background-color: #2f2f2f;
+    color: #f6f6f6;
+    border-color: #444;
+  }
+
+  .error-message {
+    background-color: #3d1a1a;
+    border-color: #8b2e2e;
+    color: #ffb3b3;
   }
 }

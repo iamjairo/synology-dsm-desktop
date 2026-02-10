@@ -13,13 +13,28 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "synology-tauri",
-        "width": 800,
-        "height": 600
+        "title": "Synology DSM",
+        "width": 1280,
+        "height": 900
       }
     ],
     "security": {
-      "csp": null
+      "csp": null,
+      "capabilities": [
+        {
+          "identifier": "main-capability",
+          "windows": ["main"],
+          "permissions": [
+            "core:default",
+            "core:window:allow-create",
+            "core:webview:allow-create-webview-window",
+            "store:allow-get",
+            "store:allow-set",
+            "store:allow-save",
+            "store:allow-load"
+          ]
+        }
+      ]
     }
   },
   "bundle": {
