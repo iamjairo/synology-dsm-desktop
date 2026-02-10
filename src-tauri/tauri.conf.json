@@ -33,6 +33,16 @@
             "store:allow-save",
             "store:allow-load"
           ]
+        },
+        {
+          "identifier": "dsm-capability",
+          "windows": ["dsm"],
+          "permissions": [
+            "core:default",
+            "global-shortcut:allow-register",
+            "global-shortcut:allow-unregister",
+            "global-shortcut:allow-is-registered"
+          ]
         }
       ]
     }
