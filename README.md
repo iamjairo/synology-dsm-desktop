@@ -15,7 +15,7 @@ Desktop wrapper for Synology DSM that fixes keyboard shortcuts. Tired of Cmd+W c
 Currently requires building from source with a rust toolchain and pnpm
 
 ```bash
-just build
+pnpm tauri build
 ```
 
 Post build you should be prompted to drag it to your Applications folder
