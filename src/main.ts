@@ -102,7 +102,12 @@ async function checkStoredUrl() {
 window.addEventListener('DOMContentLoaded', async () => {
   try {
     // Initialize store
-    store = await load('settings.json', { autoSave: false });
+    store = await load('settings.json', {
+      autoSave: false,
+      defaults: {
+        [STORE_KEY]: null,
+      },
+    });
 
     setupScreen = document.querySelector('#setup-screen');
     setupForm = document.querySelector('#setup-form');
