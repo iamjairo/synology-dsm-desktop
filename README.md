@@ -2,6 +2,8 @@
 
 Desktop wrapper for Synology DSM that fixes keyboard shortcuts. Tired of Cmd+W closing your entire browser tab instead of just the DSM window? This fixes that.
 
+<img src="screenshot.png" alt="Synology DSM Desktop" width="800" />
+
 ## What it does
 
 - Wraps DSM in a native macOS app
