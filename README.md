@@ -1,7 +1,25 @@
-# Tauri + Vanilla TS
+# Synology DSM Desktop
 
-This template should help get you started developing with Tauri in vanilla HTML, CSS and Typescript.
+Desktop wrapper for Synology DSM that fixes keyboard shortcuts. Tired of Cmd+W closing your entire browser tab instead of just the DSM window? This fixes that.
 
-## Recommended IDE Setup
+## What it does
 
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+- Wraps DSM in a native macOS app
+- Cmd+W closes DSM windows (not the app)
+- Remembers your NAS URL
+
+## Install
+
+Currently requires building from source with a rust toolchain and pnpm
+
+```bash
+just build
+```
+
+Post build you should be prompted to drag it to your Applications folder
+
+## Usage
+
+First launch asks for your NAS URL (e.g., `http://nas.local:5000`). After that it loads DSM automatically
+
+Change NAS address: Menu → Synology DSM → Change NAS Address
