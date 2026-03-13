@@ -34,14 +34,16 @@
             "store:allow-get",
             "store:allow-set",
             "store:allow-save",
-            "store:allow-load"
+            "store:allow-load",
+            "log:default"
           ]
         },
         {
           "identifier": "dsm-capability",
           "windows": ["dsm"],
           "permissions": [
-            "core:default"
+            "core:default",
+            "log:default"
           ]
         }
       ]

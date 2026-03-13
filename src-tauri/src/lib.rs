@@ -1,25 +1,43 @@
+use log::{debug, error, info, warn};
 use tauri::menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri_plugin_log::{RotationStrategy, Target, TargetKind, TimezoneStrategy};
 
 #[tauri::command]
 async fn load_dsm(app: tauri::AppHandle, url: String) -> Result<(), String> {
+    info!("load_dsm called with URL: {}", url);
+
     // Close existing DSM window if it exists
     if let Some(window) = app.get_webview_window("dsm") {
+        debug!("Closing existing DSM window");
         window.close().map_err(|e| e.to_string())?;
     }
 
     // Create new webview window for DSM
-    let window = WebviewWindowBuilder::new(
+    info!("Creating DSM webview window");
+    let _window = WebviewWindowBuilder::new(
         &app,
         "dsm",
         WebviewUrl::External(url.parse().map_err(|e| format!("Invalid URL: {}", e))?),
     )
     .title("Synology DSM")
     .inner_size(1280.0, 900.0)
+    .on_navigation(|url| {
+        info!("DSM navigating to: {}", url);
+        true
+    })
+    .on_page_load(|_window, payload| {
+        use tauri::webview::PageLoadEvent;
+        match payload.event() {
+            PageLoadEvent::Started => info!("DSM page load started: {}", payload.url()),
+            PageLoadEvent::Finished => info!("DSM page load finished: {}", payload.url()),
+        }
+    })
     .build()
     .map_err(|e| e.to_string())?;
 
     if let Some(window) = app.get_webview_window("main") {
+        debug!("Closing main window");
         window.close().map_err(|e| e.to_string())?;
     }
 
@@ -57,18 +75,23 @@ async fn close_active_dsm_window(window: WebviewWindow) -> Result<(), String> {
 async fn reset_dsm_url(app: AppHandle) -> Result<(), String> {
     use tauri_plugin_store::StoreExt;
 
+    info!("reset_dsm_url called");
+
     let store = app.store("settings.json").map_err(|e| e.to_string())?;
     store.delete("nas_url");
     store.save().map_err(|e| e.to_string())?;
 
     if let Some(dsm_window) = app.get_webview_window("dsm") {
+        debug!("Closing DSM window");
         dsm_window.close().map_err(|e| e.to_string())?;
     }
 
     if let Some(main_window) = app.get_webview_window("main") {
+        debug!("Showing existing main window");
         main_window.show().map_err(|e| e.to_string())?;
         main_window.set_focus().map_err(|e| e.to_string())?;
     } else {
+        info!("Creating new main window");
         WebviewWindowBuilder::new(&app, "main", tauri::WebviewUrl::App("index.html".into()))
             .title("Synology DSM Setup")
             .inner_size(600.0, 400.0)
@@ -83,6 +106,18 @@ async fn reset_dsm_url(app: AppHandle) -> Result<(), String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(
+            tauri_plugin_log::Builder::new()
+                .targets([
+                    Target::new(TargetKind::Stdout),
+                    Target::new(TargetKind::LogDir { file_name: None }),
+                ])
+                .level(log::LevelFilter::Debug)
+                .timezone_strategy(TimezoneStrategy::UseLocal)
+                .max_file_size(5_000_000)
+                .rotation_strategy(RotationStrategy::KeepOne)
+                .build(),
+        )
         .plugin(tauri_plugin_store::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             load_dsm,
@@ -91,6 +126,8 @@ pub fn run() {
         ])
         .setup(|app| {
             use tauri_plugin_store::StoreExt;
+
+            info!("Application setup starting");
 
             let reset_item =
                 MenuItemBuilder::with_id("reset_url", "Change NAS Address...").build(app)?;
@@ -127,22 +164,23 @@ pub fn run() {
 
             app.set_menu(menu)?;
 
-            let app_handle = app.handle().clone();
             app.on_menu_event(move |app, event| {
                 match event.id().as_ref() {
                     "reset_url" => {
+                        debug!("Menu: reset_url triggered");
                         let app_clone = app.clone();
                         tauri::async_runtime::spawn(async move {
                             if let Err(e) = reset_dsm_url(app_clone).await {
-                                eprintln!("[ERROR] Failed to reset URL: {}", e);
+                                error!("Failed to reset URL: {}", e);
                             }
                         });
                     }
                     "close_window" => {
+                        debug!("Menu: close_window triggered");
                         if let Some(window) = app.get_webview_window("dsm") {
                             tauri::async_runtime::spawn(async move {
                                 if let Err(e) = close_active_dsm_window(window).await {
-                                    eprintln!("[ERROR] Failed to close DSM window: {}", e);
+                                    error!("Failed to close DSM window: {}", e);
                                 }
                             });
                         }
@@ -159,23 +197,40 @@ pub fn run() {
                 .get("nas_url")
                 .and_then(|v| v.as_str().map(|s| s.to_string()))
             {
-                // URL exists, load DSM directly
+                info!("Stored NAS URL found, loading DSM directly");
                 let app_handle = app.handle().clone();
 
                 tauri::async_runtime::spawn(async move {
                     if let Err(e) = load_dsm(app_handle, url).await {
-                        eprintln!("[ERROR] Failed to load DSM: {}", e);
+                        error!("Failed to load DSM: {}", e);
                     }
                 });
             } else {
+                info!("No stored NAS URL, showing setup window");
                 // No URL saved, show the setup window
                 if let Some(window) = app.get_webview_window("main") {
                     window.show()?;
                 }
             }
 
+            info!("Application setup complete");
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|_app, event| {
+            use tauri::{RunEvent, WindowEvent};
+            match event {
+                RunEvent::Ready => info!("Application ready"),
+                RunEvent::ExitRequested { .. } => info!("Exit requested"),
+                RunEvent::WindowEvent { label, event, .. } => {
+                    if label == "dsm" {
+                        if let WindowEvent::Destroyed = event {
+                            warn!("DSM window destroyed");
+                        }
+                    }
+                }
+                _ => {}
+            }
+        });
 }
