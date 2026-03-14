@@ -61,6 +61,26 @@ fn log_from_webview(level: String, message: String) {
 async fn load_dsm(app: tauri::AppHandle, url: String) -> Result<(), String> {
     info!("load_dsm called with URL: {}", url);
 
+    // Check if we can reach the url before loading
+    info!("Checking url: {}", url);
+    let client = reqwest::Client::builder()
+        .danger_accept_invalid_certs(true)
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
+
+    let response = client.head(&url).send().await.map_err(|e| {
+        let msg = if e.is_connect() {
+            format!("Connection failed: {}", e)
+        } else if e.is_timeout() {
+            format!("Connection timed out after 10s: {}", e)
+        } else {
+            format!("Request failed: {}", e)
+        };
+        error!("Pre-flight check failed for {}: {}", url, msg);
+        msg
+    })?;
+
     // Close existing DSM window if it exists
     if let Some(window) = app.get_webview_window("dsm") {
         debug!("Closing existing DSM window");
