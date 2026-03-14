@@ -41,8 +41,12 @@
         {
           "identifier": "dsm-capability",
           "windows": ["dsm"],
+          "remote": {
+            "urls": ["https://*", "http://*", "http://localhost", "http://localhost:*"]
+          },
           "permissions": [
             "core:default",
+            "core:webview:allow-internal-toggle-devtools",
             "log:default"
           ]
         }

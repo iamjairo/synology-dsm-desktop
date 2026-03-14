@@ -3,6 +3,60 @@ use tauri::menu::{MenuBuilder, MenuItemBuilder, SubmenuBuilder};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_log::{RotationStrategy, Target, TargetKind, TimezoneStrategy};
 
+/// Monkey-patch browser console methods & add global error handlers to
+/// bridge to rust for logging
+const CONSOLE_BRIDGE_SCRIPT: &str = r#"
+(function() {
+    var levels = { log: 'info', info: 'info', debug: 'debug', warn: 'warn', error: 'error' };
+    Object.keys(levels).forEach(function(method) {
+        var original = console[method].bind(console);
+        var rustLevel = levels[method];
+        console[method] = function() {
+            original.apply(console, arguments);
+            var parts = [];
+            for (var i = 0; i < arguments.length; i++) {
+                try {
+                    parts.push(typeof arguments[i] === 'string' ? arguments[i] : JSON.stringify(arguments[i]));
+                } catch (_) {
+                    parts.push(String(arguments[i]));
+                }
+            }
+            try {
+                window.__TAURI__.core.invoke('log_from_webview', { level: rustLevel, message: parts.join(' ') });
+            } catch (_) {}
+        };
+    });
+
+    window.addEventListener('error', function(e) {
+        try {
+            window.__TAURI__.core.invoke('log_from_webview', {
+                level: 'error',
+                message: 'Uncaught ' + e.message + ' at ' + (e.filename || '?') + ':' + (e.lineno || '?')
+            });
+        } catch (_) {}
+    });
+
+    window.addEventListener('unhandledrejection', function(e) {
+        try {
+            window.__TAURI__.core.invoke('log_from_webview', {
+                level: 'error',
+                message: 'Unhandled rejection: ' + (e.reason || e)
+            });
+        } catch (_) {}
+    });
+})();
+"#;
+
+#[tauri::command]
+fn log_from_webview(level: String, message: String) {
+    match level.as_str() {
+        "debug" => debug!("[WebView] {}", message),
+        "warn" => warn!("[WebView] {}", message),
+        "error" => error!("[WebView] {}", message),
+        _ => info!("[WebView] {}", message),
+    }
+}
+
 #[tauri::command]
 async fn load_dsm(app: tauri::AppHandle, url: String) -> Result<(), String> {
     info!("load_dsm called with URL: {}", url);
@@ -22,6 +76,7 @@ async fn load_dsm(app: tauri::AppHandle, url: String) -> Result<(), String> {
     )
     .title("Synology DSM")
     .inner_size(1280.0, 900.0)
+    .initialization_script(CONSOLE_BRIDGE_SCRIPT)
     .on_navigation(|url| {
         info!("DSM navigating to: {}", url);
         true
@@ -122,7 +177,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             load_dsm,
             close_active_dsm_window,
-            reset_dsm_url
+            reset_dsm_url,
+            log_from_webview
         ])
         .setup(|app| {
             use tauri_plugin_store::StoreExt;
