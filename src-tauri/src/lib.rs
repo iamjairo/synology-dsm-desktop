@@ -64,7 +64,7 @@ async fn load_dsm(app: tauri::AppHandle, url: String) -> Result<(), String> {
     // Check if we can reach the url before loading
     info!("Checking url: {}", url);
     let client = reqwest::Client::builder()
-        .danger_accept_invalid_certs(true)
+        .danger_accept_invalid_certs(false)
         .timeout(std::time::Duration::from_secs(10))
         .build()
         .map_err(|e| format!("Failed to create HTTP client: {}", e))?;
